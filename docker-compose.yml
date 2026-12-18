@@ -1,0 +1,59 @@
+# Coolify — um resource Docker Compose para este repositório.
+# Base directory: /
+# Docker Compose location: /docker-compose.yml
+#
+# Porta interna 8080. No domínio do Coolify use https://seu-dominio:8080
+# O proxy publica o site sem a porta.
+# Host 9032 está livre. Já ocupadas: 8000 Coolify, 9002 processos,
+# 9009 web-nr1, 9013/9014 licitações, 9020 api-nr1, 9021/9022 Emetor,
+# 9030 LinkedIn MCP, 9031 Instagram MCP.
+#
+# Cole o .env no painel do Coolify. GOOGLE_ADS_MCP_BASE_URL precisa ser
+# a URL pública HTTPS, sem barra no final. O callback do Google é
+# <BASE_URL>/auth/callback
+
+services:
+  google-ads-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVICE_URL_GOOGLE_ADS_MCP_8080: ${SERVICE_URL_GOOGLE_ADS_MCP_8080}
+      PORT: "8080"
+      GOOGLE_ADS_MCP_BASE_URL: ${GOOGLE_ADS_MCP_BASE_URL:-${SERVICE_URL_GOOGLE_ADS_MCP_8080}}
+      GOOGLE_ADS_MCP_OAUTH_CLIENT_ID: ${GOOGLE_ADS_MCP_OAUTH_CLIENT_ID:?}
+      GOOGLE_ADS_MCP_OAUTH_CLIENT_SECRET: ${GOOGLE_ADS_MCP_OAUTH_CLIENT_SECRET:?}
+      GOOGLE_ADS_MCP_JWT_SIGNING_KEY: ${GOOGLE_ADS_MCP_JWT_SIGNING_KEY:?}
+      GOOGLE_ADS_MCP_ALLOWED_REDIRECT_URIS: ${GOOGLE_ADS_MCP_ALLOWED_REDIRECT_URIS}
+      GOOGLE_ADS_DEVELOPER_TOKEN: ${GOOGLE_ADS_DEVELOPER_TOKEN:-}
+      GOOGLE_ADS_LOGIN_CUSTOMER_ID: ${GOOGLE_ADS_LOGIN_CUSTOMER_ID:-}
+      GOOGLE_ADS_MCP_STORAGE_TYPE: filetree
+      GOOGLE_ADS_MCP_STORAGE_PATH: /var/lib/google-ads-mcp/oauth
+      GOOGLE_ADS_MCP_STORAGE_ENCRYPTION_KEY: ${GOOGLE_ADS_MCP_STORAGE_ENCRYPTION_KEY:?}
+      GOOGLE_ADS_MCP_AUDIT_STORAGE_TYPE: filetree
+      GOOGLE_ADS_MCP_AUDIT_STORAGE_PATH: /var/lib/google-ads-mcp/audit
+      GOOGLE_ADS_MCP_AUDIT_STORAGE_ENCRYPTION_KEY: ${GOOGLE_ADS_MCP_AUDIT_STORAGE_ENCRYPTION_KEY:?}
+      GOOGLE_ADS_MCP_AUDIT_STORAGE_TTL_SECONDS: ${GOOGLE_ADS_MCP_AUDIT_STORAGE_TTL_SECONDS:-2592000}
+      FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN: "false"
+    volumes:
+      - google-ads-mcp-data:/var/lib/google-ads-mcp
+    expose:
+      - "8080"
+    ports:
+      - "9032:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1', 8080), 3); s.close()",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+volumes:
+  google-ads-mcp-data:
